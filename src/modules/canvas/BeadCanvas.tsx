@@ -390,21 +390,25 @@ export const BeadCanvas: React.FC<BeadCanvasProps> = ({
 
       {/* Friendly floating canvas navigation controls (always icon + text) */}
       <div className="absolute bottom-4 right-4 flex flex-wrap items-center gap-2 bg-[#FFFDF9]/95 backdrop-blur-sm border border-[#E4D8C8] shadow-md rounded-2xl p-2">
-        <button
-          type="button"
-          onClick={() => setPanMode((p) => !p)}
-          className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
-            panMode
-              ? 'bg-[#8C4A2F] text-white shadow-sm'
-              : 'bg-[#F5EFE6] text-[#3B2E26] hover:bg-[#EAE0D2]'
-          }`}
-          title="Mover el lienzo sin pintar"
-        >
-          <Hand className="w-4 h-4" />
-          <span>{panMode ? 'Moviendo' : 'Mover'}</span>
-        </button>
+        {!readOnly && (
+          <>
+            <button
+              type="button"
+              onClick={() => setPanMode((p) => !p)}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
+                panMode
+                  ? 'bg-[#8C4A2F] text-white shadow-sm'
+                  : 'bg-[#F5EFE6] text-[#3B2E26] hover:bg-[#EAE0D2]'
+              }`}
+              title="Mover el lienzo sin pintar"
+            >
+              <Hand className="w-4 h-4" />
+              <span>{panMode ? 'Moviendo' : 'Mover'}</span>
+            </button>
 
-        <div className="w-px h-6 bg-[#E4D8C8]" />
+            <div className="w-px h-6 bg-[#E4D8C8]" />
+          </>
+        )}
 
         <button
           type="button"
@@ -439,9 +443,11 @@ export const BeadCanvas: React.FC<BeadCanvasProps> = ({
 
       {/* Gentle top-left helper tip for touch/mouse (never overlaps bottom controls) */}
       <div className="hidden md:flex pointer-events-none absolute top-3 left-3 items-center gap-2 bg-[#FFFDF9]/90 border border-[#E4D8C8] rounded-xl px-3 py-1.5 text-xs font-medium text-[#6B5A4E] shadow-xs">
-        {panMode
-          ? 'Arrastra para mover el diseño · Toca "Moviendo" para volver a pintar'
-          : 'Toca o arrastra para pintar · Rueda del ratón para acercar'}
+        {readOnly
+          ? 'Arrastra para mover · Pellizca o usa Acercar para ver mejor tu fila'
+          : panMode
+            ? 'Arrastra para mover el diseño · Toca "Moviendo" para volver a pintar'
+            : 'Toca o arrastra para pintar · Rueda del ratón para acercar'}
       </div>
     </div>
   );

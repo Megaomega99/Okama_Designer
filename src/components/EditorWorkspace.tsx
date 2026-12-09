@@ -372,7 +372,7 @@ export const EditorWorkspace: React.FC = () => {
                   key={sp.kind}
                   type="button"
                   onClick={() => setSelectedSpecialKind(sp.kind)}
-                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold text-left whitespace-nowrap cursor-pointer transition-colors ${
+                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold text-left leading-snug whitespace-nowrap lg:whitespace-normal cursor-pointer transition-colors ${
                     selectedSpecialKind === sp.kind
                       ? 'bg-[#8C4A2F] text-white'
                       : 'bg-white text-[#3B2E26] hover:bg-[#F4ECE1]'
