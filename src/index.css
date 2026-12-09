@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@layer base {
+  html {
+    font-size: 16px;
+    font-family: 'Plus Jakarta Sans', 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    background-color: #FAF6F0;
+    color: #2B211B;
+    margin: 0;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 3px solid #8C4A2F;
+    outline-offset: 2px;
+  }
+}
+
+/* Gentle warm scrollbars for palette & project lists */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F4EDE3;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D2C2AE;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #B8A38B;
+}
