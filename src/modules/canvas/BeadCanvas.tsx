@@ -3,6 +3,7 @@ import { Hand, Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
 import type {
   IndexedPaletteColor,
   MirrorSettings,
+  SpecialBeadItem,
   StitchLayout,
   ToolType,
   ViewMode,
@@ -13,6 +14,7 @@ import { renderPatternInWorldSpace } from './beadRenderer';
 interface BeadCanvasProps {
   layout: StitchLayout;
   cells: Record<string, string>;
+  specialBeads?: SpecialBeadItem[];
   colorMap: Map<string, IndexedPaletteColor>;
   viewMode: ViewMode;
   showNumbers: boolean;
@@ -20,6 +22,10 @@ interface BeadCanvasProps {
   showGridGuides: boolean;
   mirror: MirrorSettings;
   tool: ToolType;
+  /** Optional active row highlighted in Workshop Mode */
+  activeRow?: number | null;
+  /** Read-only navigation mode (used inside Workshop Mode so accidental touches don't paint) */
+  readOnly?: boolean;
   onBeginStroke: () => void;
   onApplyTool: (row: number, col: number, isDragging: boolean) => void;
   onEndStroke: () => void;
@@ -42,6 +48,7 @@ interface Camera {
 export const BeadCanvas: React.FC<BeadCanvasProps> = ({
   layout,
   cells,
+  specialBeads,
   colorMap,
   viewMode,
   showNumbers,
@@ -49,6 +56,8 @@ export const BeadCanvas: React.FC<BeadCanvasProps> = ({
   showGridGuides,
   mirror,
   tool,
+  activeRow = null,
+  readOnly = false,
   onBeginStroke,
   onApplyTool,
   onEndStroke,
@@ -191,8 +200,10 @@ export const BeadCanvas: React.FC<BeadCanvasProps> = ({
         showSymbols,
         showEmptyCells: viewMode === 'work' || showGridGuides,
         showRowNumbers: showGridGuides && viewMode === 'work',
-        mirror,
-        hoveredKey: panMode ? null : hoveredKey,
+        mirror: readOnly ? undefined : mirror,
+        hoveredKey: panMode || readOnly ? null : hoveredKey,
+        activeRow,
+        specialBeads,
         pxPerMm: camera.scale,
       });
 
@@ -201,6 +212,7 @@ export const BeadCanvas: React.FC<BeadCanvasProps> = ({
 
     return () => cancelAnimationFrame(frameId);
   }, [
+    activeRow,
     camera,
     canvasSize,
     cells,
@@ -209,9 +221,11 @@ export const BeadCanvas: React.FC<BeadCanvasProps> = ({
     layout,
     mirror,
     panMode,
+    readOnly,
     showGridGuides,
     showNumbers,
     showSymbols,
+    specialBeads,
     viewMode,
   ]);
 
@@ -264,8 +278,8 @@ export const BeadCanvas: React.FC<BeadCanvasProps> = ({
       return;
     }
 
-    // Middle-click, right-click, or explicit "Mover" button -> Pan mode
-    if (panMode || e.button === 1 || e.button === 2) {
+    // Middle-click, right-click, readOnly (Workshop Mode), or explicit "Mover" button -> Pan mode
+    if (readOnly || panMode || e.button === 1 || e.button === 2) {
       isPanningRef.current = true;
       panLastPosRef.current = { x: e.clientX, y: e.clientY };
       return;

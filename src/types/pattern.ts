@@ -10,9 +10,38 @@ export type StitchType = 'loom' | 'peyote' | 'brick' | 'herringbone' | 'diagonal
 
 export type PieceType = 'bracelet' | 'earring' | 'necklace' | 'free';
 
-export type ToolType = 'brush' | 'eraser' | 'fill' | 'eyedropper';
+export type ToolType = 'brush' | 'eraser' | 'fill' | 'eyedropper' | 'focal';
 
 export type ViewMode = 'work' | 'realistic';
+
+/**
+ * Multi-cell special bead (e.g. round focal stone 2x2 or bugle bead 1x3 / 3x1).
+ */
+export type SpecialBeadKind = 'focal-2x2' | 'bugle-1x3' | 'bugle-3x1';
+
+export interface SpecialBeadItem {
+  id: string;
+  kind: SpecialBeadKind;
+  /** Top-left anchor cell */
+  row: number;
+  col: number;
+  rowSpan: number;
+  colSpan: number;
+  colorId: string;
+}
+
+/**
+ * An entry in the artisan's personal "Mi Caja de Mostacillas" inventory.
+ */
+export interface BeadBoxItem {
+  id: string;
+  name: string;
+  hex: string;
+  finish: 'matte' | 'glossy' | 'metallic';
+  beadProfileId: string;
+  inStock: boolean;
+  addedAt: number;
+}
 
 /**
  * Physical dimensions and shape of a real-world bead in millimeters.
@@ -84,6 +113,8 @@ export interface PatternDocument {
    * Unpainted cells are simply absent.
    */
   cells: Record<string, string>;
+  /** Optional multi-cell focal stones or bugle beads */
+  specialBeads?: SpecialBeadItem[];
   /** Colors available in this project's palette */
   palette: PaletteColor[];
   createdAt: number;

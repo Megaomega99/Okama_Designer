@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Camera,
   FolderOpen,
+  Package,
   Plus,
   Sparkles,
   Trash2,
@@ -23,6 +25,8 @@ import {
   parseProjectBackupFile,
 } from '../modules/storage/db';
 import { PatternThumbnail } from './PatternThumbnail';
+import { BeadBoxModal } from './BeadBoxModal';
+import { PhotoToPatternModal } from './PhotoToPatternModal';
 
 interface HomeViewProps {
   onStartWizard: () => void;
@@ -49,6 +53,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [savedProjects, setSavedProjects] = useState<PatternDocument[]>([]);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
+  const [showBeadBox, setShowBeadBox] = useState(false);
+  const [showPhotoModal, setShowPhotoModal] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const loadProjects = async () => {
@@ -124,7 +130,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <input
               ref={fileInputRef}
               type="file"
@@ -134,11 +140,29 @@ export const HomeView: React.FC<HomeViewProps> = ({
             />
             <button
               type="button"
+              onClick={() => setShowBeadBox(true)}
+              className="flex items-center gap-2 px-4 py-3 rounded-2xl bg-[#E3F2EE] border border-[#BDE0D6] text-[#1F5C51] font-bold hover:bg-[#D4ECE5] transition-colors cursor-pointer"
+            >
+              <Package className="w-5 h-5" />
+              <span>Mi Caja</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowPhotoModal(true)}
+              className="flex items-center gap-2 px-4 py-3 rounded-2xl bg-[#FDF2E9] border border-[#EBCBB2] text-[#8C4A2F] font-bold hover:bg-[#F9E5D5] transition-colors cursor-pointer"
+            >
+              <Camera className="w-5 h-5" />
+              <span>Foto a Patrón</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => fileInputRef.current?.click()}
               className="flex items-center gap-2 px-4 py-3 rounded-2xl bg-[#F5EFE6] border border-[#DFD2C0] text-[#3B2E26] font-bold hover:bg-[#EAE0D2] transition-colors cursor-pointer"
             >
               <Upload className="w-5 h-5" />
-              <span>Abrir copia de seguridad</span>
+              <span className="hidden sm:inline">Abrir copia</span>
             </button>
 
             <button
@@ -212,6 +236,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         stitch={project.stitch}
                         beadProfileId={project.beadProfileId}
                         cells={project.cells}
+                        specialBeads={project.specialBeads}
                         palette={project.palette}
                         className="w-full h-36 mb-3"
                       />
@@ -317,6 +342,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         </section>
       </main>
+
+      {showBeadBox && <BeadBoxModal onClose={() => setShowBeadBox(false)} />}
+
+      {showPhotoModal && (
+        <PhotoToPatternModal
+          onClose={() => setShowPhotoModal(false)}
+          onCreateDocument={(doc) => {
+            setShowPhotoModal(false);
+            onOpenDocument(doc);
+          }}
+        />
+      )}
     </div>
   );
 };

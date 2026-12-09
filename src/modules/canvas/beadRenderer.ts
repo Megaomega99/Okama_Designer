@@ -3,10 +3,15 @@ import type {
   CellGeometry,
   IndexedPaletteColor,
   MirrorSettings,
+  SpecialBeadItem,
   StitchLayout,
   ViewMode,
 } from '../../types/pattern';
 import { adjustHexBrightness } from '../palette/PaletteAndMetricsService';
+import {
+  computeSpecialBeadGeometry,
+  getSpecialBeadCoveredKeys,
+} from '../geometry/specialBeads';
 
 export interface RenderOptions {
   viewMode: ViewMode;
@@ -16,6 +21,10 @@ export interface RenderOptions {
   showRowNumbers?: boolean;
   mirror?: MirrorSettings;
   hoveredKey?: string | null;
+  /** Optional active row highlighted during Workshop Mode (other rows softly dim) */
+  activeRow?: number | null;
+  /** Multi-cell focal stones & bugle beads */
+  specialBeads?: SpecialBeadItem[];
   /** Scale factor (pixels per millimeter) for adaptive stroke & typography crispness */
   pxPerMm: number;
   /** Optional subtle background fill color (used for PNG/PDF exports) */
@@ -207,11 +216,88 @@ export function renderPatternInWorldSpace(
   colorMap: Map<string, IndexedPaletteColor>,
   options: RenderOptions
 ): void {
-  // 1. Render all beads
+  const specialBeads = options.specialBeads ?? [];
+  const coveredBySpecial = new Set<string>();
+  for (const sb of specialBeads) {
+    for (const k of getSpecialBeadCoveredKeys(sb)) {
+      coveredBySpecial.add(k);
+    }
+  }
+
+  const hasActiveRow = typeof options.activeRow === 'number' && options.activeRow >= 0;
+
+  // 1. Render all normal beads (dimming non-active rows in Workshop Mode)
   for (const geom of layout.cells) {
+    if (coveredBySpecial.has(geom.key)) continue;
+
     const colorId = cells[geom.key];
     const colorInfo = colorId ? colorMap.get(colorId) : undefined;
-    renderSingleBead(ctx, geom, colorInfo, options);
+    const isDimmed = hasActiveRow && geom.row !== options.activeRow;
+
+    if (isDimmed) {
+      ctx.save();
+      ctx.globalAlpha = 0.22;
+      renderSingleBead(ctx, geom, colorInfo, options);
+      ctx.restore();
+    } else {
+      renderSingleBead(ctx, geom, colorInfo, options);
+    }
+  }
+
+  // 1b. Render multi-cell focal stones & bugle beads
+  for (const sb of specialBeads) {
+    const geom = computeSpecialBeadGeometry(sb, layout);
+    const colorInfo = colorMap.get(sb.colorId);
+    if (!geom || !colorInfo) continue;
+
+    const rowCoversActive =
+      !hasActiveRow ||
+      (options.activeRow! >= sb.row && options.activeRow! < sb.row + sb.rowSpan);
+
+    ctx.save();
+    if (!rowCoversActive) ctx.globalAlpha = 0.25;
+    renderSingleBead(
+      ctx,
+      {
+        row: sb.row,
+        col: sb.col,
+        key: sb.id,
+        cx: geom.cx,
+        cy: geom.cy,
+        width: geom.width,
+        height: geom.height,
+        angleRad: geom.angleRad,
+        shape: geom.shape,
+      },
+      colorInfo,
+      options
+    );
+    ctx.restore();
+  }
+
+  // 1c. Highlight band around active row in Workshop Mode
+  if (hasActiveRow) {
+    const rowCells = layout.cells.filter((c) => c.row === options.activeRow);
+    if (rowCells.length > 0) {
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const rc of rowCells) {
+        const hw = Math.max(rc.width, rc.height) * 0.65;
+        if (rc.cx - hw < minX) minX = rc.cx - hw;
+        if (rc.cx + hw > maxX) maxX = rc.cx + hw;
+        if (rc.cy - hw < minY) minY = rc.cy - hw;
+        if (rc.cy + hw > maxY) maxY = rc.cy + hw;
+      }
+      ctx.save();
+      ctx.strokeStyle = '#8C4A2F';
+      ctx.lineWidth = Math.max(0.18, 2.5 / Math.max(options.pxPerMm, 1));
+      ctx.beginPath();
+      ctx.roundRect(minX - 0.35, minY - 0.35, maxX - minX + 0.7, maxY - minY + 0.7, 0.8);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   // 2. Optional row & column numbering along the perimeter (helpful for weaving & printing)

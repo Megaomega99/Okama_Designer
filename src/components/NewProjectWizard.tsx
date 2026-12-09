@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Sparkles, LayoutGrid } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Camera, Check, Sparkles, LayoutGrid } from 'lucide-react';
 import type { PatternDocument, PieceType, StitchType } from '../types/pattern';
 import {
   BEAD_PROFILES,
@@ -16,6 +16,7 @@ import {
   type PatternTemplate,
 } from '../modules/templates/templates';
 import { BeadShapeIcon, PieceIllustration, StitchDiagram } from './StitchIllustrations';
+import { PhotoToPatternModal } from './PhotoToPatternModal';
 
 interface NewProjectWizardProps {
   onCancel: () => void;
@@ -37,6 +38,7 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
   const [stitch, setStitch] = useState<StitchType>('loom');
   const [beadProfileId, setBeadProfileId] = useState<string>('miyuki-delica-11');
   const [startMode, setStartMode] = useState<'blank' | 'template'>('blank');
+  const [showPhotoConverter, setShowPhotoConverter] = useState(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(PATTERN_TEMPLATES[0].id);
   const [projectName, setProjectName] = useState<string>('Mi Manilla');
 
@@ -222,41 +224,55 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
               Puedes arrancar con un lienzo limpio o tomar una plantilla y solo cambiarle los colores.
             </p>
 
-            {/* Big 2-option toggle */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+            {/* Big 3-option toggle: Blank, Template, or Upload Photo */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-8">
               <button
                 type="button"
                 onClick={() => setStartMode('blank')}
-                className={`flex items-center gap-4 p-5 rounded-2xl border-2 text-left transition-all cursor-pointer ${
+                className={`flex items-center gap-3.5 p-4 rounded-2xl border-2 text-left transition-all cursor-pointer ${
                   startMode === 'blank'
                     ? 'border-[#8C4A2F] bg-[#FDF5EE] shadow-sm'
                     : 'border-[#E6DAC9] bg-white hover:border-[#C99B7F]'
                 }`}
               >
-                <div className="p-3 rounded-2xl bg-[#F3E5D5] text-[#8C4A2F]">
-                  <LayoutGrid className="w-7 h-7" />
+                <div className="p-2.5 rounded-2xl bg-[#F3E5D5] text-[#8C4A2F] shrink-0">
+                  <LayoutGrid className="w-6 h-6" />
                 </div>
                 <div>
-                  <div className="text-lg font-bold text-[#2B211B]">Lienzo en blanco</div>
-                  <div className="text-sm text-[#6B5A4E]">Dibuja tu propio diseño desde cero</div>
+                  <div className="text-base font-bold text-[#2B211B]">Desde cero</div>
+                  <div className="text-xs text-[#6B5A4E]">Lienzo en blanco</div>
                 </div>
               </button>
 
               <button
                 type="button"
                 onClick={() => setStartMode('template')}
-                className={`flex items-center gap-4 p-5 rounded-2xl border-2 text-left transition-all cursor-pointer ${
+                className={`flex items-center gap-3.5 p-4 rounded-2xl border-2 text-left transition-all cursor-pointer ${
                   startMode === 'template'
                     ? 'border-[#8C4A2F] bg-[#FDF5EE] shadow-sm'
                     : 'border-[#E6DAC9] bg-white hover:border-[#C99B7F]'
                 }`}
               >
-                <div className="p-3 rounded-2xl bg-[#E3F2EE] text-[#2F7A6D]">
-                  <Sparkles className="w-7 h-7" />
+                <div className="p-2.5 rounded-2xl bg-[#E3F2EE] text-[#2F7A6D] shrink-0">
+                  <Sparkles className="w-6 h-6" />
                 </div>
                 <div>
-                  <div className="text-lg font-bold text-[#2B211B]">Usar una plantilla</div>
-                  <div className="text-sm text-[#6B5A4E]">Modelos listos para cambiar colores</div>
+                  <div className="text-base font-bold text-[#2B211B]">Usar plantilla</div>
+                  <div className="text-xs text-[#6B5A4E]">Cambiar colores</div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowPhotoConverter(true)}
+                className="flex items-center gap-3.5 p-4 rounded-2xl border-2 border-[#E6DAC9] bg-white hover:border-[#8C4A2F] hover:bg-[#FDF5EE] text-left transition-all cursor-pointer"
+              >
+                <div className="p-2.5 rounded-2xl bg-[#FDF2E9] text-[#C45B3A] shrink-0">
+                  <Camera className="w-6 h-6" />
+                </div>
+                <div>
+                  <div className="text-base font-bold text-[#2B211B]">Subir una foto</div>
+                  <div className="text-xs text-[#6B5A4E]">Convertir a patrón</div>
                 </div>
               </button>
             </div>
@@ -388,6 +404,16 @@ export const NewProjectWizard: React.FC<NewProjectWizardProps> = ({
           </div>
         )}
       </div>
+
+      {showPhotoConverter && (
+        <PhotoToPatternModal
+          onClose={() => setShowPhotoConverter(false)}
+          onCreateDocument={(doc) => {
+            setShowPhotoConverter(false);
+            onCreateDocument(doc);
+          }}
+        />
+      )}
     </div>
   );
 };

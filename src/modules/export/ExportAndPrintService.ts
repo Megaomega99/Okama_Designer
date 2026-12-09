@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf';
 import type {
   PatternDocument,
   PatternMetrics,
+  SpecialBeadItem,
   StitchLayout,
 } from '../../types/pattern';
 import { getBeadProfile, getStitchInfo } from '../geometry/beadProfiles';
@@ -15,6 +16,7 @@ import { renderPatternInWorldSpace } from '../canvas/beadRenderer';
 function renderRegionToDataUrl(params: {
   layout: StitchLayout;
   cells: Record<string, string>;
+  specialBeads?: SpecialBeadItem[];
   metrics: PatternMetrics;
   viewMode: 'work' | 'realistic';
   showNumbers: boolean;
@@ -32,6 +34,7 @@ function renderRegionToDataUrl(params: {
   const {
     layout,
     cells,
+    specialBeads,
     metrics,
     viewMode,
     showNumbers,
@@ -71,6 +74,7 @@ function renderRegionToDataUrl(params: {
     showSymbols,
     showEmptyCells,
     showRowNumbers,
+    specialBeads,
     pxPerMm,
   });
 
@@ -106,6 +110,7 @@ export function exportPatternToPng(
   const dataUrl = renderRegionToDataUrl({
     layout,
     cells: doc.cells,
+    specialBeads: doc.specialBeads,
     metrics,
     viewMode: 'realistic',
     showNumbers: false,
@@ -209,6 +214,7 @@ export function exportPatternToPdf(
   const realisticImg = renderRegionToDataUrl({
     layout,
     cells: doc.cells,
+    specialBeads: doc.specialBeads,
     metrics,
     viewMode: 'realistic',
     showNumbers: false,
@@ -368,6 +374,7 @@ export function exportPatternToPdf(
       const chartImg = renderRegionToDataUrl({
         layout,
         cells: doc.cells,
+        specialBeads: doc.specialBeads,
         metrics,
         viewMode: 'work',
         showNumbers: true,

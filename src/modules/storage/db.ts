@@ -1,17 +1,23 @@
 import Dexie, { type Table } from 'dexie';
-import type { PatternDocument } from '../../types/pattern';
+import type { BeadBoxItem, PatternDocument } from '../../types/pattern';
+import { DEFAULT_ARTISAN_PALETTE } from '../palette/PaletteAndMetricsService';
 
 /**
- * Local IndexedDB database using Dexie.js for offline-first silent auto-saving.
- * Users never lose a design if they accidentally close the browser tab.
+ * Local IndexedDB database using Dexie.js for offline-first silent auto-saving
+ * and personal "Mi Caja de Mostacillas" inventory.
  */
 class OkamaDatabase extends Dexie {
   projects!: Table<PatternDocument, string>;
+  beadBox!: Table<BeadBoxItem, string>;
 
   constructor() {
     super('OkamaDesignerDB');
     this.version(1).stores({
       projects: 'id, updatedAt, name, pieceType',
+    });
+    this.version(2).stores({
+      projects: 'id, updatedAt, name, pieceType',
+      beadBox: 'id, name, beadProfileId, inStock, addedAt',
     });
   }
 }
@@ -37,6 +43,41 @@ export async function deleteProjectFromDb(id: string): Promise<void> {
   await db.projects.delete(id);
 }
 
+// =========================================================================
+// "MI CAJA DE MOSTACILLAS" INVENTORY (IndexedDB)
+// =========================================================================
+
+export async function listBeadBoxItems(): Promise<BeadBoxItem[]> {
+  const existing = await db.beadBox.orderBy('addedAt').toArray();
+  if (existing.length > 0) return existing;
+
+  // Seed initial starter box with 8 classic everyday workshop colors on first visit
+  const now = Date.now();
+  const starter: BeadBoxItem[] = DEFAULT_ARTISAN_PALETTE.slice(0, 8).map((c, idx) => ({
+    id: `box-${c.id}`,
+    name: c.name,
+    hex: c.hex,
+    finish: c.finish ?? 'glossy',
+    beadProfileId: 'miyuki-delica-11',
+    inStock: true,
+    addedAt: now + idx,
+  }));
+  await db.beadBox.bulkPut(starter);
+  return starter;
+}
+
+export async function saveBeadBoxItem(item: BeadBoxItem): Promise<void> {
+  await db.beadBox.put(item);
+}
+
+export async function deleteBeadBoxItem(id: string): Promise<void> {
+  await db.beadBox.delete(id);
+}
+
+export async function toggleBeadBoxStock(id: string, inStock: boolean): Promise<void> {
+  await db.beadBox.update(id, { inStock });
+}
+
 /**
  * Downloads a human-friendly backup file ("Guardar copia de seguridad")
  * without exposing raw "JSON" jargon in the UI.
@@ -44,7 +85,7 @@ export async function deleteProjectFromDb(id: string): Promise<void> {
 export function downloadProjectBackup(doc: PatternDocument): void {
   const payload = {
     app: 'Okama Designer',
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     project: doc,
   };
@@ -52,10 +93,11 @@ export function downloadProjectBackup(doc: PatternDocument): void {
     type: 'application/json',
   });
   const url = URL.createObjectURL(blob);
-  const safeName = doc.name
-    .toLowerCase()
-    .replace(/[^a-z0-9áéíóúñ]+/gi, '-')
-    .replace(/^-+|-+$/g, '') || 'mi-diseno';
+  const safeName =
+    doc.name
+      .toLowerCase()
+      .replace(/[^a-z0-9áéíóúñ]+/gi, '-')
+      .replace(/^-+|-+$/g, '') || 'mi-diseno';
 
   const a = document.createElement('a');
   a.href = url;
@@ -92,6 +134,9 @@ export async function parseProjectBackupFile(file: File): Promise<PatternDocumen
     rows: Math.max(3, Math.min(120, Math.round(candidate.rows))),
     cols: Math.max(3, Math.min(200, Math.round(candidate.cols))),
     cells: { ...candidate.cells },
+    specialBeads: Array.isArray(candidate.specialBeads)
+      ? candidate.specialBeads.map((sb) => ({ ...sb }))
+      : [],
     palette: candidate.palette.map((c) => ({ ...c })),
     createdAt: now,
     updatedAt: now,

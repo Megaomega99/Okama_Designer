@@ -8,10 +8,13 @@ import {
   Eye,
   FlipHorizontal2,
   FlipVertical2,
+  Gem,
   Hash,
   Image as ImageIcon,
+  Package,
   PaintBucket,
   Pipette,
+  Play,
   Plus,
   Printer,
   Redo2,
@@ -44,7 +47,10 @@ import {
   exportPatternToPng,
 } from '../modules/export/ExportAndPrintService';
 import { downloadProjectBackup } from '../modules/storage/db';
+import { SPECIAL_BEAD_PRESETS } from '../modules/geometry/specialBeads';
 import { BeadShapeIcon, StitchDiagram } from './StitchIllustrations';
+import { WorkshopModeModal } from './WorkshopModeModal';
+import { BeadBoxModal } from './BeadBoxModal';
 import type { ToolType } from '../types/pattern';
 
 export const EditorWorkspace: React.FC = () => {
@@ -54,6 +60,7 @@ export const EditorWorkspace: React.FC = () => {
     historyFuture,
     tool,
     selectedColorId,
+    selectedSpecialKind,
     viewMode,
     showNumbers,
     showSymbols,
@@ -63,6 +70,7 @@ export const EditorWorkspace: React.FC = () => {
     closeDocument,
     setTool,
     setSelectedColor,
+    setSelectedSpecialKind,
     setViewMode,
     toggleShowNumbers,
     toggleShowSymbols,
@@ -80,10 +88,13 @@ export const EditorWorkspace: React.FC = () => {
     setBeadProfile,
     resizeGrid,
     addPaletteColor,
+    applyBeadBoxColors,
   } = usePatternStore();
 
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showAddColorModal, setShowAddColorModal] = useState(false);
+  const [showWorkshopMode, setShowWorkshopMode] = useState(false);
+  const [showBeadBoxModal, setShowBeadBoxModal] = useState(false);
   const [customHex, setCustomHex] = useState('#D94F70');
   const [customName, setCustomName] = useState('Rosa Fuerte');
   const [confirmClear, setConfirmClear] = useState(false);
@@ -175,6 +186,7 @@ export const EditorWorkspace: React.FC = () => {
   const toolButtons: Array<{ id: ToolType; label: string; icon: React.ReactNode }> = [
     { id: 'brush', label: 'Pintar', icon: <Brush className="w-5 h-5" /> },
     { id: 'fill', label: 'Rellenar', icon: <PaintBucket className="w-5 h-5" /> },
+    { id: 'focal', label: 'Piedra / Tubo', icon: <Gem className="w-5 h-5" /> },
     { id: 'eraser', label: 'Borrar', icon: <Eraser className="w-5 h-5" /> },
     { id: 'eyedropper', label: 'Tomar color', icon: <Pipette className="w-5 h-5" /> },
   ];
@@ -272,8 +284,18 @@ export const EditorWorkspace: React.FC = () => {
           </div>
         </div>
 
-        {/* Right: Print PDF, Save PNG, Settings */}
+        {/* Right: Workshop Mode, Print PDF, Save PNG, Settings */}
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowWorkshopMode(true)}
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#D9A526] text-[#2B211B] text-sm font-extrabold shadow-sm hover:bg-[#C6941E] transition-colors cursor-pointer"
+            title="Tejer fila por fila con pantalla encendida y guía leída"
+          >
+            <Play className="w-4 h-4 fill-current" />
+            <span>Modo Taller</span>
+          </button>
+
           <button
             type="button"
             onClick={handleExportPng}
@@ -339,6 +361,28 @@ export const EditorWorkspace: React.FC = () => {
               );
             })}
           </div>
+
+          {tool === 'focal' && (
+            <div className="flex lg:flex-col gap-1 p-2 rounded-2xl bg-[#FDF4EB] border border-[#E7CBB5]">
+              <div className="hidden lg:block text-[11px] font-extrabold uppercase text-[#8C4A2F] px-1">
+                Tipo de pieza
+              </div>
+              {SPECIAL_BEAD_PRESETS.map((sp) => (
+                <button
+                  key={sp.kind}
+                  type="button"
+                  onClick={() => setSelectedSpecialKind(sp.kind)}
+                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold text-left whitespace-nowrap cursor-pointer transition-colors ${
+                    selectedSpecialKind === sp.kind
+                      ? 'bg-[#8C4A2F] text-white'
+                      : 'bg-white text-[#3B2E26] hover:bg-[#F4ECE1]'
+                  }`}
+                >
+                  {sp.name}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="hidden lg:block h-px bg-[#E7DCCD] my-1" />
           <div className="hidden lg:block text-xs font-extrabold uppercase tracking-wider text-[#8A7768] px-2">
@@ -430,6 +474,7 @@ export const EditorWorkspace: React.FC = () => {
           <BeadCanvas
             layout={layout}
             cells={doc.cells}
+            specialBeads={doc.specialBeads}
             colorMap={metrics.colorMap}
             viewMode={viewMode}
             showNumbers={showNumbers}
@@ -473,25 +518,36 @@ export const EditorWorkspace: React.FC = () => {
           </div>
 
           {/* Active Color Indicator + Palette List */}
-          <div className="p-3.5 pb-2 flex items-center justify-between">
-            <div>
+          <div className="p-3.5 pb-2 flex items-center justify-between gap-1.5">
+            <div className="min-w-0">
               <h2 className="text-base font-extrabold text-[#2B211B]">
                 Colores numerados
               </h2>
               {selectedColorIndexed && (
-                <div className="text-xs font-semibold text-[#6B5A4E]">
+                <div className="text-xs font-semibold text-[#6B5A4E] truncate">
                   Activo: #{selectedColorIndexed.number} {selectedColorIndexed.name}
                 </div>
               )}
             </div>
-            <button
-              type="button"
-              onClick={() => setShowAddColorModal(true)}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#F4ECE1] text-[#3B2E26] text-sm font-bold hover:bg-[#E7DAC9] transition-colors cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Color</span>
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowBeadBoxModal(true)}
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#E3F2EE] text-[#1F5C51] text-xs font-bold hover:bg-[#D2EAE3] transition-colors cursor-pointer"
+                title="Abrir Mi Caja de Mostacillas"
+              >
+                <Package className="w-3.5 h-3.5" />
+                <span>Mi Caja</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowAddColorModal(true)}
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#F4ECE1] text-[#3B2E26] text-xs font-bold hover:bg-[#E7DAC9] transition-colors cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Color</span>
+              </button>
+            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto px-3.5 pb-4 space-y-2">
@@ -831,6 +887,28 @@ export const EditorWorkspace: React.FC = () => {
             </form>
           </div>
         </div>
+      )}
+
+      {/* Workshop Mode Modal */}
+      {showWorkshopMode && (
+        <WorkshopModeModal
+          doc={doc}
+          layout={layout}
+          metrics={metrics}
+          showSymbols={showSymbols}
+          onClose={() => setShowWorkshopMode(false)}
+        />
+      )}
+
+      {/* Mi Caja de Mostacillas Modal */}
+      {showBeadBoxModal && (
+        <BeadBoxModal
+          onClose={() => setShowBeadBoxModal(false)}
+          onApplyToDesign={(items) => {
+            applyBeadBoxColors(items);
+            showToast('Se cargaron los colores de Mi Caja en este diseño.');
+          }}
+        />
       )}
 
       {/* Gentle Toast Notification */}

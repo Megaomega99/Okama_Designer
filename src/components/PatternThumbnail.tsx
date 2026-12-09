@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import type { PaletteColor, StitchType } from '../types/pattern';
+import type { PaletteColor, SpecialBeadItem, StitchType } from '../types/pattern';
 import { getBeadProfile } from '../modules/geometry/beadProfiles';
 import { computeStitchLayout } from '../modules/geometry/GeometryAndStitchEngine';
 import { computePatternMetrics } from '../modules/palette/PaletteAndMetricsService';
@@ -11,6 +11,7 @@ interface PatternThumbnailProps {
   stitch: StitchType;
   beadProfileId: string;
   cells: Record<string, string>;
+  specialBeads?: SpecialBeadItem[];
   palette: PaletteColor[];
   className?: string;
 }
@@ -25,6 +26,7 @@ export const PatternThumbnail: React.FC<PatternThumbnailProps> = ({
   stitch,
   beadProfileId,
   cells,
+  specialBeads,
   palette,
   className = 'w-full h-36',
 }) => {
@@ -65,13 +67,14 @@ export const PatternThumbnail: React.FC<PatternThumbnailProps> = ({
       viewMode: 'realistic',
       showNumbers: false,
       showSymbols: false,
-      showEmptyCells: !metrics.hasPaintedBeads,
+      showEmptyCells: !metrics.hasPaintedBeads && (specialBeads?.length ?? 0) === 0,
       showRowNumbers: false,
+      specialBeads,
       pxPerMm: scale,
     });
 
     ctx.restore();
-  }, [beadProfileId, cells, cols, palette, rows, stitch]);
+  }, [beadProfileId, cells, cols, palette, rows, specialBeads, stitch]);
 
   return (
     <canvas
